@@ -1,5 +1,5 @@
 @endpoint = http://localhost:3000/api/v1
-
+@cookieValue = {{login.response.headers.Set-Cookie}}
 ###
 # @name registerAuser
 POST {{endpoint}}/auth/register HTTP/1.1
@@ -24,6 +24,7 @@ x-api-key: secretKey
 }
 ###
 @accessToken = {{login.response.body.token}}
+
 ###
 # @name deleteAcar
 DELETE {{endpoint}}/cars/66f1428fd79bf0c5ae9988 HTTP/1.1
@@ -35,3 +36,13 @@ Authorization: Bearer {{accessToken}}
 # @name getUser
 GET {{endpoint}}/auth/me HTTP/1.1
 Authorization: Bearer {{accessToken}}
+
+###
+# @name Refresh tokens
+POST {{endpoint}}/auth/refresh HTTP/1.1
+Cookie: {{cookieValue}}
+
+###
+# @name logout
+POST {{endpoint}}/auth/logout HTTP/1.1
+Cookie: {{cookieValue}}

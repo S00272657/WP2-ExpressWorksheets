@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { AuthService } from '../services/auth';
 import { CookieOptions } from 'express';
-
+import { UnauthorizedError } from '../apperrors/errors';
 
 const REFRESH_COOKIE = 'refreshToken';
 
@@ -80,32 +80,81 @@ export class AuthController {
    *       401:
    *         description: Missing, invalid or expired token
    */
+/**
+   * @openapi
+   * /auth/refresh:
+   *   post:
+   *     summary: Get a new access token using the refreshToken cookie
+   *     description: The refresh token is rotated, so a new cookie is set each time.
+   *     tags:
+   *       - Auth
+   *     responses:
+   *       200:
+   *         description: Returns { token }
+   *       401:
+   *         description: Missing, invalid or expired refresh token
+   */
+/**
+   * @openapi
+   * /auth/logout:
+   *   post:
+   *     summary: Log out and revoke the refresh token
+   *     tags:
+   *       - Auth
+   *     responses:
+   *       204:
+   *         description: Logged out (also succeeds if already logged out)
+   */
 
 
-    register = async (req: Request, res: Response): Promise<void> => {
+  register = async (req: Request, res: Response): Promise<void> => {
 
-      const { name, email, password } = req.body;
-      const user = await authService.register(name, email, password);
+    const { name, email, password } = req.body;
+    const user = await authService.register(name, email, password);
 
-      res.status(201).json(user);
-    };
+    res.status(201).json(user);
+  };
 
-    login = async (req: Request, res: Response): Promise<void> => {
+  login = async (req: Request, res: Response): Promise<void> => {
 
-      const { email, password } = req.body;
-      const { accessToken, refreshToken } = await authService.login(email, password);
+    const { email, password } = req.body;
+    const { accessToken, refreshToken } = await authService.login(email, password);
+
+    res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
+    res.status(200).json({ token: accessToken });
+  };
+
+  me = async (req: Request, res: Response): Promise<void> => {
+
+    // req.user was set by authenticateJWT
+    const user = await authService.getUserById(req.user!.sub);
+
+    res.status(200).json(user);
+  };
+
+  refresh = async (req: Request, res: Response): Promise<void> => {
+    const oldToken = req.cookies?.[REFRESH_COOKIE];
+    if (!oldToken) throw new UnauthorizedError('No refresh token');
+
+    try {
+      const { accessToken, refreshToken } = await authService.refresh(oldToken);
 
       res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions);
       res.status(200).json({ token: accessToken });
-    };
+    } catch (error) {
+      // The cookie is no good, so remove it before passing the error on
+      res.clearCookie(REFRESH_COOKIE, clearCookieOptions);
+      throw error;
+    }
+  };
 
-    me = async (req: Request, res: Response): Promise<void> => {
- 
-      // req.user was set by authenticateJWT
-      const user = await authService.getUserById(req.user!.sub);
- 
-      res.status(200).json(user);
-    };
+  logout = async (req: Request, res: Response): Promise<void> => {
+    const token = req.cookies?.[REFRESH_COOKIE];
+    if (token) await authService.logout(token);
+
+    res.clearCookie(REFRESH_COOKIE, clearCookieOptions);
+    res.sendStatus(204);
+  };
 
 }
 
