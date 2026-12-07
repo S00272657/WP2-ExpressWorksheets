@@ -14,7 +14,7 @@ x-api-key: secretKey
 
 ###
 # @name login
-POST {{endpoint}}auth//login HTTP/1.1
+POST {{endpoint}}/auth/login HTTP/1.1
 Content-Type: application/json
 x-api-key: secretKey
 

@@ -6,6 +6,7 @@ import swaggerUi from 'swagger-ui-express';
 import cors from 'cors';
 import { errorHandler } from "./middleware/error.middleware";
 import authRoutes from './routes/auth';
+import cookieParser from "cookie-parser";
 
 //const PORT = env.port
  
@@ -17,8 +18,10 @@ export const app: Application = express();
 //app.use((_req, _res, next) => setTimeout(next, 2000));
 
 
-app.use(cors());
+app.use(cors( {origin: 'http://localhost:4200',   
+    credentials: true}));
 app.use(express.json());
+app.use(cookieParser());
 
 app.use(
 '/api-docs',
